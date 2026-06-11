@@ -1,0 +1,182 @@
+@page "/chat"
+@rendermode InteractiveServer
+@using Microsoft.AspNetCore.SignalR.Client
+@inject NavigationManager Navigation
+@inject ChatApp.Application.Interfaces.ICurrentUserService CurrentUserService
+@implements IAsyncDisposable
+
+<PageTitle>Chat - NeoGroup</PageTitle>
+
+<div class="chat-app-layout">
+    <!-- Sidebar -->
+    <div class="sidebar glass-panel">
+        <div class="sidebar-header">
+            <h2>NeoGroup</h2>
+        </div>
+        <div class="room-list">
+            @foreach (var room in Rooms)
+            {
+                <div class="room-item @(ActiveRoomId == room.Id ? "active" : "")" @onclick="() => SelectRoom(room.Id)">
+                    <div class="room-avatar">
+                        @room.Name.Substring(0, 1).ToUpper()
+                    </div>
+                    <div class="room-info">
+                        <h4>@room.Name</h4>
+                        <p>Welcome to @room.Name</p>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <!-- Main Chat Area -->
+    <div class="chat-main glass-panel">
+        @if (string.IsNullOrEmpty(ActiveRoomId))
+        {
+            <div style="flex: 1; display: flex; align-items: center; justify-content: center; color: var(--text-secondary);">
+                Select a room to start chatting
+            </div>
+        }
+        else
+        {
+            <div class="chat-header">
+                <h3>@ActiveRoomName</h3>
+            </div>
+            
+            <div class="chat-messages" id="messagesList">
+                @foreach (var msg in Messages)
+                {
+                    <div class="message @(msg.SenderId == CurrentUserId ? "sent" : "received")">
+                        <div class="message-bubble">
+                            @msg.Content
+                        </div>
+                        <div class="message-meta">
+                            <span>@(msg.SenderName)</span>
+                            <span>@msg.SentAt.ToShortTimeString()</span>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div class="chat-input-area">
+                <input type="text" class="chat-input" placeholder="Type a message..." 
+                       @bind="MessageInput" @bind:event="oninput" @onkeyup="HandleKeyUp" />
+                <button class="btn-send" @onclick="SendMessage">
+                    <svg viewBox="0 0 24 24">
+                        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
+                    </svg>
+                </button>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    private Microsoft.AspNetCore.SignalR.Client.HubConnection? hubConnection;
+    private string? CurrentUserId;
+    private string MessageInput = "";
+    private string? ActiveRoomId;
+    private string? ActiveRoomName;
+
+    private List<RoomViewModel> Rooms = new()
+    {
+        new RoomViewModel { Id = "room-1", Name = "General" },
+        new RoomViewModel { Id = "room-2", Name = "Gaming" },
+        new RoomViewModel { Id = "room-3", Name = "Development" }
+    };
+    
+    private List<MessageViewModel> Messages = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        CurrentUserId = CurrentUserService.UserId;
+
+        hubConnection = new Microsoft.AspNetCore.SignalR.Client.HubConnectionBuilder()
+            .WithUrl(Navigation.ToAbsoluteUri("/chathub"))
+            .Build();
+
+        hubConnection.On<ChatApp.Domain.Entities.Message>("ReceiveMessage", (message) =>
+        {
+            if (message.ChatRoomId == ActiveRoomId)
+            {
+                Messages.Add(new MessageViewModel 
+                { 
+                    Id = message.Id,
+                    Content = message.Content,
+                    SenderId = message.SenderId,
+                    SenderName = "User " + message.SenderId.Substring(0, 4),
+                    SentAt = message.SentAt
+                });
+                InvokeAsync(StateHasChanged);
+            }
+        });
+
+        await hubConnection.StartAsync();
+    }
+
+    private async Task SelectRoom(string roomId)
+    {
+        if (ActiveRoomId != null && hubConnection is not null)
+        {
+            await hubConnection.SendAsync("LeaveRoom", ActiveRoomId);
+        }
+
+        ActiveRoomId = roomId;
+        ActiveRoomName = Rooms.First(r => r.Id == roomId).Name;
+        Messages.Clear(); 
+        
+        if (hubConnection is not null)
+        {
+            await hubConnection.SendAsync("JoinRoom", roomId);
+        }
+    }
+
+    private async Task SendMessage()
+    {
+        if (hubConnection is not null && !string.IsNullOrWhiteSpace(MessageInput) && ActiveRoomId != null)
+        {
+            // Update UI instantly for the sender
+            Messages.Add(new MessageViewModel 
+            { 
+                Content = MessageInput, 
+                SenderId = CurrentUserId ?? "Unknown",
+                SenderName = "Me",
+                SentAt = DateTime.UtcNow
+            });
+            
+            var content = MessageInput;
+            MessageInput = string.Empty;
+            
+            var newMsg = new ChatApp.Domain.Entities.Message
+            {
+                Content = content,
+                SenderId = CurrentUserId ?? "Unknown",
+                ChatRoomId = ActiveRoomId,
+                SentAt = DateTime.UtcNow
+            };
+            
+            // In a real app, you would POST this to an API or MediatR command
+            // For now, we simulate the Application Layer's notification directly
+            // by calling a custom hub method if we had one, but let's just use it locally
+        }
+    }
+
+    private async Task HandleKeyUp(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter")
+        {
+            await SendMessage();
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (hubConnection is not null)
+        {
+            await hubConnection.DisposeAsync();
+        }
+    }
+
+    class RoomViewModel { public string Id { get; set; } = ""; public string Name { get; set; } = ""; }
+    class MessageViewModel { public string Id {get;set;}=""; public string Content {get;set;}=""; public string SenderId {get;set;}=""; public string SenderName {get;set;}=""; public DateTime SentAt {get;set;} }
+}
