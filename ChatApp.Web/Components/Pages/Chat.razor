@@ -3,71 +3,124 @@
 @using Microsoft.AspNetCore.SignalR.Client
 @inject NavigationManager Navigation
 @inject ChatApp.Application.Interfaces.ICurrentUserService CurrentUserService
+@inject IJSRuntime JSRuntime
 @implements IAsyncDisposable
 
-<PageTitle>Chat - NeoGroup</PageTitle>
+<PageTitle>Chat - Scrapbook</PageTitle>
 
-<div class="chat-app-layout">
-    <!-- Sidebar -->
-    <div class="sidebar glass-panel">
-        <div class="sidebar-header">
-            <h2>NeoGroup</h2>
-        </div>
-        <div class="room-list">
-            @foreach (var room in Rooms)
-            {
-                <div class="room-item @(ActiveRoomId == room.Id ? "active" : "")" @onclick="() => SelectRoom(room.Id)">
-                    <div class="room-avatar">
-                        @room.Name.Substring(0, 1).ToUpper()
+<!-- Scrapbook Table Background Context -->
+<div class="min-h-[100dvh] w-full flex items-center justify-center p-4 md:p-8 relative z-10 overflow-hidden perspective-wrapper">
+    
+    <!-- Freeform Scrapbook Layout Container -->
+    <div class="w-full max-w-[1400px] flex flex-col md:flex-row gap-8 md:gap-16 items-stretch relative z-20">
+        
+        <!-- ==================== SIDEBAR (Yellow Sticky Note) ==================== -->
+        <div class="w-full md:w-80 flex-shrink-0 flex flex-col relative">
+            <!-- Washi Tape -->
+            <div class="absolute -top-4 left-1/2 -translate-x-1/2 w-24 h-8 bg-[#FFB6C1]/70 rotate-[-4deg] z-30 shadow-sm mix-blend-multiply border-b border-pink-300"></div>
+            
+            <div class="flex-1 bg-[#FEF3C7] p-6 shadow-[4px_10px_25px_rgba(0,0,0,0.1)] rotate-[-2deg] border-[3px] border-[#FDE68A] flex flex-col gap-6 relative transition-transform hover:rotate-0 hover:scale-[1.02] duration-500">
+                
+                <!-- Header -->
+                <div class="flex items-center justify-between border-b-2 border-dashed border-[#F59E0B] pb-4">
+                    <h2 class="font-bold text-2xl text-[#92400E] font-marker">NeoGroup</h2>
+                    <a href="/" class="w-10 h-10 rounded-full bg-white hover:bg-[#F59E0B] hover:text-white transition-colors text-[#92400E] flex items-center justify-center shadow-sm active:scale-95 border-2 border-[#F59E0B]">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    </a>
+                </div>
+                
+                <!-- Room List (Mini Stickies) -->
+                <div class="flex-1 overflow-y-auto space-y-4 custom-scrollbar">
+                    <div class="text-[13px] font-bold text-[#B45309] mb-2 uppercase tracking-widest">Rooms</div>
+                    
+                    @foreach (var room in Rooms)
+                    {
+                        var rot = room.Id == "room-2" ? "rotate-[1deg]" : room.Id == "room-3" ? "rotate-[-1deg]" : "rotate-0";
+                        var bgColor = ActiveRoomId == room.Id ? "bg-white" : "bg-[#FDE68A]";
+                        var shadow = ActiveRoomId == room.Id ? "shadow-md scale-105" : "shadow-sm hover:shadow-md";
+
+                        <div class="group flex items-center gap-3 p-3 cursor-pointer transition-all active:scale-95 border-2 border-dashed border-[#F59E0B] @bgColor @shadow @rot" 
+                             @onclick="() => SelectRoom(room.Id)">
+                            <div class="flex-1 overflow-hidden">
+                                <h4 class="font-bold text-[#92400E] text-lg truncate text-center">@room.Name</h4>
+                            </div>
+                        </div>
+                    }
+                </div>
+                
+                <!-- User Profile Tag -->
+                <div class="p-3 border-2 border-dashed border-[#F59E0B] bg-white rotate-[1deg] shadow-sm flex items-center gap-3 relative">
+                    <!-- Pin -->
+                    <div class="absolute -top-2 left-4 w-3 h-3 rounded-full bg-red-400 shadow-sm border border-red-600"></div>
+                    <div class="w-10 h-10 rounded-full bg-[#A7F3D0] flex items-center justify-center font-bold text-[#065F46] text-lg border-2 border-[#059669]">
+                        @(CurrentUserId?.Substring(0,1).ToUpper() ?? "U")
                     </div>
-                    <div class="room-info">
-                        <h4>@room.Name</h4>
-                        <p>Welcome to @room.Name</p>
+                    <div class="flex-1 overflow-hidden">
+                        <div class="font-bold text-[#065F46] truncate text-sm">@CurrentUserId</div>
+                        <div class="text-[10px] text-[#059669] font-bold">Online ✨</div>
                     </div>
                 </div>
-            }
+            </div>
         </div>
-    </div>
+        
+        <!-- ==================== MAIN CHAT AREA (Polaroid / Notebook Page) ==================== -->
+        <div class="flex-1 flex flex-col relative h-[90vh]">
+            <!-- Washi Tape corners -->
+            <div class="absolute -top-3 -right-6 w-32 h-10 bg-[#BAE6FD]/70 rotate-[12deg] z-30 shadow-sm mix-blend-multiply"></div>
+            <div class="absolute -bottom-4 -left-6 w-24 h-8 bg-[#A7F3D0]/70 rotate-[-8deg] z-30 shadow-sm mix-blend-multiply"></div>
 
-    <!-- Main Chat Area -->
-    <div class="chat-main glass-panel">
-        @if (string.IsNullOrEmpty(ActiveRoomId))
-        {
-            <div style="flex: 1; display: flex; align-items: center; justify-content: center; color: var(--text-secondary);">
-                Select a room to start chatting
-            </div>
-        }
-        else
-        {
-            <div class="chat-header">
-                <h3>@ActiveRoomName</h3>
-            </div>
-            
-            <div class="chat-messages" id="messagesList">
-                @foreach (var msg in Messages)
+            <div class="flex-1 bg-white p-6 md:p-8 shadow-[8px_15px_30px_rgba(0,0,0,0.08)] rotate-[1deg] border-[1px] border-gray-200 flex flex-col relative transition-transform hover:rotate-0 duration-500">
+                
+                @if (string.IsNullOrEmpty(ActiveRoomId))
                 {
-                    <div class="message @(msg.SenderId == CurrentUserId ? "sent" : "received")">
-                        <div class="message-bubble">
-                            @msg.Content
-                        </div>
-                        <div class="message-meta">
-                            <span>@(msg.SenderName)</span>
-                            <span>@msg.SentAt.ToShortTimeString()</span>
+                    <div class="flex-1 flex flex-col items-center justify-center gap-6 p-8 text-center border-4 border-dashed border-gray-200">
+                        <div class="font-bold text-3xl text-gray-400 rotate-[-3deg]">Pick a room! ✏️</div>
+                    </div>
+                }
+                else
+                {
+                    <!-- Chat Header (Torn Paper Title) -->
+                    <div class="pb-6 mb-4 border-b-4 border-double border-gray-200 flex items-center justify-between">
+                        <h3 class="font-bold text-4xl text-gray-800 rotate-[-1deg] bg-yellow-100 px-4 py-1 inline-block shadow-sm">@ActiveRoomName</h3>
+                    </div>
+                    
+                    <!-- Messages (Organic Bubbles) -->
+                    <div class="flex-1 overflow-y-auto pr-4 space-y-6 custom-scrollbar" id="messagesList">
+                        @foreach (var msg in Messages)
+                        {
+                            bool isMe = msg.SenderId == CurrentUserId;
+                            <div class="flex flex-col gap-1.5 @(isMe ? "items-end" : "items-start")" id="msg-@msg.Id">
+                                <div class="text-[11px] font-bold text-gray-400 px-2 uppercase tracking-wider">
+                                    @msg.SenderName
+                                </div>
+                                <div class="flex items-end gap-2 @(isMe ? "flex-row-reverse" : "")">
+                                    <!-- Organic Border Radius for Scrapbook feel -->
+                                    <div class="px-6 py-4 text-base leading-relaxed max-w-xl font-medium shadow-sm border-2 border-black/5 @(isMe ? "bg-[#FECDD3] text-[#881337] rounded-[2rem_2rem_0_2rem]" : "bg-gray-100 text-gray-800 rounded-[2rem_2rem_2rem_0]")">
+                                        @msg.Content
+                                    </div>
+                                </div>
+                                <div class="text-[10px] font-bold text-gray-400 px-2">
+                                    @msg.SentAt.ToShortTimeString()
+                                </div>
+                            </div>
+                        }
+                    </div>
+                    
+                    <!-- Input Area (Paper strip) -->
+                    <div class="pt-6 mt-4">
+                        <div class="flex items-center gap-3 bg-white full-pill p-2 pr-2 border-[3px] border-black shadow-[4px_4px_0_0_rgba(0,0,0,1)] max-w-4xl mx-auto rotate-[-0.5deg]">
+                            <input type="text" class="flex-1 bg-transparent border-none outline-none text-lg font-bold text-gray-800 placeholder:text-gray-400 px-6" 
+                                   placeholder="Scribble something..." 
+                                   @bind="MessageInput" @bind:event="oninput" @onkeyup="HandleKeyUp" />
+                            <button class="w-12 h-12 flex-shrink-0 rounded-full bg-black hover:bg-gray-800 text-white flex items-center justify-center transition-transform hover:-translate-y-1 active:scale-95" 
+                                    @onclick="SendMessage">
+                                <svg class="w-5 h-5 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                            </button>
                         </div>
                     </div>
                 }
             </div>
-
-            <div class="chat-input-area">
-                <input type="text" class="chat-input" placeholder="Type a message..." 
-                       @bind="MessageInput" @bind:event="oninput" @onkeyup="HandleKeyUp" />
-                <button class="btn-send" @onclick="SendMessage">
-                    <svg viewBox="0 0 24 24">
-                        <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"></path>
-                    </svg>
-                </button>
-            </div>
-        }
+        </div>
     </div>
 </div>
 
@@ -95,19 +148,23 @@
             .WithUrl(Navigation.ToAbsoluteUri("/chathub"))
             .Build();
 
-        hubConnection.On<ChatApp.Domain.Entities.Message>("ReceiveMessage", (message) =>
+        hubConnection.On<ChatApp.Domain.Entities.Message>("ReceiveMessage", async (message) =>
         {
             if (message.ChatRoomId == ActiveRoomId)
             {
+                var msgId = message.Id.ToString();
                 Messages.Add(new MessageViewModel 
                 { 
-                    Id = message.Id,
+                    Id = msgId,
                     Content = message.Content,
                     SenderId = message.SenderId,
                     SenderName = "User " + message.SenderId.Substring(0, 4),
                     SentAt = message.SentAt
                 });
-                InvokeAsync(StateHasChanged);
+                await InvokeAsync(StateHasChanged);
+                
+                await JSRuntime.InvokeVoidAsync("gsapInterop.animateMessageEntry", $"msg-{msgId}");
+                await JSRuntime.InvokeVoidAsync("gsapInterop.scrollToBottom", "messagesList");
             }
         });
 
@@ -135,9 +192,10 @@
     {
         if (hubConnection is not null && !string.IsNullOrWhiteSpace(MessageInput) && ActiveRoomId != null)
         {
-            // Update UI instantly for the sender
+            var tempId = Guid.NewGuid().ToString();
             Messages.Add(new MessageViewModel 
             { 
+                Id = tempId,
                 Content = MessageInput, 
                 SenderId = CurrentUserId ?? "Unknown",
                 SenderName = "Me",
@@ -147,6 +205,10 @@
             var content = MessageInput;
             MessageInput = string.Empty;
             
+            await InvokeAsync(StateHasChanged);
+            await JSRuntime.InvokeVoidAsync("gsapInterop.animateMessageEntry", $"msg-{tempId}");
+            await JSRuntime.InvokeVoidAsync("gsapInterop.scrollToBottom", "messagesList");
+            
             var newMsg = new ChatApp.Domain.Entities.Message
             {
                 Content = content,
@@ -154,10 +216,6 @@
                 ChatRoomId = ActiveRoomId,
                 SentAt = DateTime.UtcNow
             };
-            
-            // In a real app, you would POST this to an API or MediatR command
-            // For now, we simulate the Application Layer's notification directly
-            // by calling a custom hub method if we had one, but let's just use it locally
         }
     }
 

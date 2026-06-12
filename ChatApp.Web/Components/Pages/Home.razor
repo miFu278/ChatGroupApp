@@ -1,7 +1,61 @@
-﻿@page "/"
+@page "/"
+@inject IJSRuntime JSRuntime
 
-<PageTitle>Home</PageTitle>
+<PageTitle>NeoGroup - Isometric 3D Space</PageTitle>
 
-<h1>Hello, world!</h1>
+<!-- Huge background typography decor (No icons/emojis) -->
+<div class="fixed top-20 -left-20 text-[15rem] md:text-[25rem] font-bold text-[var(--color-text-mocha)] opacity-5 pointer-events-none transform -rotate-12 italic tracking-tighter">NEOGROUP</div>
+<div class="fixed bottom-0 right-10 text-[10rem] md:text-[18rem] font-bold text-[#FF829B] opacity-5 pointer-events-none transform rotate-6 italic tracking-tighter">CONNECT</div>
 
-Welcome to your new app.
+<!-- Global Nav -->
+<nav class="fixed top-8 left-1/2 -translate-x-1/2 z-50 w-full max-w-5xl px-4 flex justify-center">
+    <div class="glass-panel full-pill px-8 py-4 flex items-center justify-between gap-8 md:gap-16 w-max shadow-sm border-4 border-white/60">
+        <span class="font-bold text-2xl text-[var(--color-text-mocha)] tracking-tighter italic">NEOGROUP</span>
+        <div class="hidden md:flex gap-8 font-bold tracking-widest uppercase text-xs">
+            <a href="/chat" class="text-[var(--color-text-mocha-muted)] hover:text-[#FF829B] transition-colors">[ CHAT APP ]</a>
+        </div>
+        <a href="/chat" class="bg-[#FF829B] hover:bg-[#FF6B8B] text-white px-8 py-3 full-pill text-xs font-bold tracking-widest uppercase transition-transform hover:-translate-y-1 active:scale-[0.95] shadow-md border-2 border-white/50">
+            [ START ]
+        </a>
+    </div>
+</nav>
+
+<!-- Hero Section in Isometric Wrapper -->
+<section class="min-h-[100dvh] flex items-center justify-center px-4 md:px-12 pt-32 pb-32 relative isometric-wrapper">
+    
+    <div class="w-full max-w-4xl mx-auto flex items-center justify-center">
+        <!-- 3D Card -->
+        <div id="hero-card" class="w-full h-auto glass-panel squircle-lg p-12 md:p-24 flex flex-col items-center text-center isometric-card bg-white/90 border-4 border-white">
+            
+            <div class="inline-flex items-center gap-2 px-6 py-2 full-pill bg-white text-xs font-bold tracking-[0.25em] uppercase text-[#FF829B] border-2 border-white mb-10 shadow-sm">
+                Next-Gen Structure
+            </div>
+            
+            <h1 class="text-6xl md:text-[5.5rem] lg:text-[7.5rem] font-bold leading-[1] tracking-tighter text-[var(--color-text-mocha)] mb-10">
+                Built on <br/>
+                <span class="text-[#87CEFA] italic pr-2">isometric</span> <br/>
+                grids.
+            </h1>
+            
+            <p class="text-xl md:text-2xl text-[var(--color-text-mocha-muted)] max-w-2xl leading-relaxed font-bold mb-12 uppercase tracking-wide">
+                An unconventional space for conversation. No emojis. No standard boxes.
+            </p>
+            
+            <a href="/chat" class="bg-[#FDE047] hover:bg-[#FACC15] text-[var(--color-text-mocha)] full-pill px-12 py-5 font-bold text-xl tracking-widest uppercase transition-transform hover:-translate-y-1 active:scale-[0.95] shadow-lg border-4 border-white flex items-center justify-center">
+                [ OPEN SYSTEM ]
+            </a>
+            
+        </div>
+    </div>
+</section>
+
+@code {
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await JSRuntime.InvokeVoidAsync("gsapInterop.initLandingPageScroll");
+            await JSRuntime.InvokeVoidAsync("gsapInterop.initMagneticParallax", "hero-card");
+        }
+    }
+}

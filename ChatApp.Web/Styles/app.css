@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg-base: #FFFBF0;
+  --color-blob-pink: #FFB6C1;
+  --color-blob-blue: #87CEFA;
+  --color-blob-yellow: #FDE047;
+  
+  --color-surface-glass: rgba(255, 255, 255, 0.65);
+  --color-text-mocha: #4A3B32;
+  --color-text-mocha-muted: #8D7B68;
+  
+  --font-cute: "Quicksand", sans-serif;
+  
+  --shadow-solid-3d: -20px 20px 0px rgba(74, 59, 50, 0.08);
+}
+
+body {
+  font-family: var(--font-cute);
+  background-color: var(--color-bg-base);
+  color: var(--color-text-mocha);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-cute);
+  font-weight: 700;
+}
+
+/* Dotted Background */
+.bg-dotted {
+  background-color: var(--color-bg-base);
+  background-image: radial-gradient(rgba(74, 59, 50, 0.15) 2px, transparent 2px);
+  background-size: 24px 24px;
+}
+
+/* 3D Isometric Transforms */
+.isometric-wrapper {
+  perspective: 2000px;
+  transform-style: preserve-3d;
+}
+
+.isometric-card {
+  /* Default state managed by GSAP or base css */
+  transform: rotateX(55deg) rotateZ(-35deg) translateZ(0);
+  transform-style: preserve-3d;
+  box-shadow: var(--shadow-solid-3d);
+}
+
+/* Glassmorphism */
+.glass-panel {
+  background: var(--color-surface-glass);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 2px solid rgba(255, 255, 255, 0.8);
+}
+
+/* Utilities */
+.full-pill {
+  border-radius: 9999px;
+}
+.squircle-lg {
+  border-radius: 2.5rem;
+}
+.squircle-xl {
+  border-radius: 3rem;
+}
+
+/* Reset blazor defaults */
+#blazor-error-ui {
+  display: none !important;
+}
+
+/* Custom Scrollbar for Chat Area */
+.custom-scrollbar::-webkit-scrollbar {
+  width: 10px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(74, 59, 50, 0.15);
+  border-radius: 20px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(74, 59, 50, 0.25);
+}

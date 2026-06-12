@@ -20,4 +20,9 @@
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
   </PropertyGroup>
 
+  <Target Name="TailwindCSS" BeforeTargets="Build">
+    <Exec Command="npm install" />
+    <Exec Command="npm run build:css" />
+  </Target>
+
 </Project>
