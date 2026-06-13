@@ -26,4 +26,18 @@ public class ChatHub : Hub
         await Clients.Group(roomId).SendAsync("UserLeft", userId);
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, roomId);
     }
+
+    public async Task SendMessage(string roomId, string content)
+    {
+        var userId = _currentUserService.UserId ?? "Unknown";
+        var message = new ChatApp.Domain.Entities.Message
+        {
+            Id = Guid.NewGuid().ToString(),
+            Content = content,
+            SenderId = userId,
+            ChatRoomId = roomId,
+            SentAt = DateTime.UtcNow
+        };
+        await Clients.Group(roomId).SendAsync("ReceiveMessage", message);
+    }
 }

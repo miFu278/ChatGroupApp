@@ -4,6 +4,7 @@ namespace ChatApp.Web.Services;
 
 public class CurrentUserService : ICurrentUserService
 {
-    // TODO: Sẽ thay thế bằng việc đọc từ HttpContext User (Authentication)
-    public string? UserId => "test-user-id-123"; 
+    // Tạo random ID tạm thời. Mỗi khi mở tab ẩn danh hoặc máy mới,
+    // ứng dụng sẽ có một ID khác nhau để phân biệt 2 người.
+    public string? UserId { get; } = "User-" + Guid.NewGuid().ToString().Substring(0, 4).ToUpper();
 }
